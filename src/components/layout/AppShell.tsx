@@ -511,7 +511,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div>
                 <h3 className="text-xs font-semibold">CRM Lock PIN</h3>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  Protect access with a 4-digit PIN (default: 1234)
+                  Protect access with a 4-digit PIN
                 </p>
               </div>
               <button

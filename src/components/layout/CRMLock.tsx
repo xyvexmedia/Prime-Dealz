@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Delete, Lock, ShieldCheck } from "lucide-react";
 
 const STORAGE_PIN_KEY = "prime-dealz-crm-pin";
-export const DEFAULT_CRM_PIN = "1234";
+export const DEFAULT_CRM_PIN = "7773";
 
 export function getStoredPin(): string {
   if (typeof window === "undefined") return DEFAULT_CRM_PIN;
@@ -28,7 +28,6 @@ interface CRMLockProps {
 export function CRMLock({ onUnlock }: CRMLockProps) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
-  const [hasCustomPin] = useState(() => isCustomPinSet());
 
   const handleDigit = (digit: string) => {
     if (pin.length >= 4) return;
@@ -184,13 +183,6 @@ export function CRMLock({ onUnlock }: CRMLockProps) {
             Unlock CRM
           </button>
         </form>
-
-        {!hasCustomPin && (
-          <p className="mt-4 text-center text-[11px] text-[var(--text-muted)]">
-            Default PIN: <span className="font-semibold">1234</span> • Changeable
-            in Admin Profile
-          </p>
-        )}
       </div>
     </div>
   );
