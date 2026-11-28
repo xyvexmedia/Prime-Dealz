@@ -9,7 +9,7 @@ import {
   FileText,
   Home,
   IndianRupee,
-  Lock,
+  LogOut,
   Moon,
   RotateCcw,
   Search,
@@ -24,12 +24,9 @@ import {
   PROPERTY_STATUSES,
 } from "@/lib/constants";
 import { Modal } from "@/components/ui/Modal";
-import {
-  CRMLock,
-  getStoredPin,
-  setStoredPin,
-} from "@/components/layout/CRMLock";
+import { CRMLogin } from "@/components/layout/CRMLogin";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import type { Session } from "@supabase/supabase-js";
 import type { KeralaDistrict, LeadQuality, PropertyStatus } from "@/types/crm";
 
 const NAV_ITEMS = [
@@ -55,27 +52,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useCRM();
   const [renderedTheme, setRenderedTheme] = useState<"light" | "dark">("light");
   const [profileOpen, setProfileOpen] = useState(false);
-  const [isLocked, setIsLocked] = useState(true);
-  const [lockChecked, setLockChecked] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [supabaseStatus, setSupabaseStatus] = useState<
     "checking" | "connected" | "disconnected"
   >("checking");
-  const [currentPinInput, setCurrentPinInput] = useState("");
-  const [newPinInput, setNewPinInput] = useState("");
-  const [pinMessage, setPinMessage] = useState<{
-    type: "error" | "success";
-    text: string;
-  } | null>(null);
 
   useEffect(() => {
-    try {
-      const unlocked =
-        sessionStorage.getItem("prime-dealz-crm-unlocked") === "true";
-      setIsLocked(!unlocked);
-    } catch {
-      setIsLocked(true);
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthChecked(true);
+      return;
     }
-    setLockChecked(true);
+
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) {
+        setSession(data.session);
+        setAuthChecked(true);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) {
+        setSession(nextSession);
+        setAuthChecked(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -102,42 +111,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const handleUnlock = () => {
-    try {
-      sessionStorage.setItem("prime-dealz-crm-unlocked", "true");
-    } catch {
-      // ignore storage errors
-    }
-    setIsLocked(false);
-  };
-
-  const handleLock = () => {
-    try {
-      sessionStorage.removeItem("prime-dealz-crm-unlocked");
-    } catch {
-      // ignore storage errors
-    }
+  const handleSignOut = async () => {
     setProfileOpen(false);
-    setIsLocked(true);
-  };
-
-  const handleChangePin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (currentPinInput !== getStoredPin()) {
-      setPinMessage({ type: "error", text: "Current PIN is incorrect." });
-      return;
+    if (supabase) {
+      await supabase.auth.signOut();
     }
-    if (!/^\d{4}$/.test(newPinInput)) {
-      setPinMessage({
-        type: "error",
-        text: "New PIN must be exactly 4 digits.",
-      });
-      return;
-    }
-    setStoredPin(newPinInput);
-    setCurrentPinInput("");
-    setNewPinInput("");
-    setPinMessage({ type: "success", text: "CRM Lock PIN updated." });
+    setSession(null);
   };
 
   useEffect(() => {
@@ -208,20 +187,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     filters.minCents !== "" ||
     filters.maxCents !== "";
 
-  if (!lockChecked) {
+  if (!authChecked) {
     return <div className="min-h-screen bg-[var(--bg-app)]" />;
   }
 
-  if (isLocked) {
-    return <CRMLock onUnlock={handleUnlock} />;
+  if (!session) {
+    return <CRMLogin />;
   }
 
-  if (!lockChecked) {
+  if (!authChecked) {
     return <div className="min-h-screen bg-[var(--bg-app)]" />;
   }
 
-  if (isLocked) {
-    return <CRMLock onUnlock={handleUnlock} />;
+  if (!session) {
+    return <CRMLogin />;
   }
 
   return (
@@ -251,12 +230,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = pathname.startsWith(item.href);
-                if (!lockChecked) {
+                if (!authChecked) {
     return <div className="min-h-screen bg-[var(--bg-app)]" />;
   }
 
-  if (isLocked) {
-    return <CRMLock onUnlock={handleUnlock} />;
+  if (!session) {
+    return <CRMLogin />;
   }
 
   return (
@@ -278,16 +257,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-        {/* Bottom Lock, Theme Toggle & Admin Avatar */}
+        {/* Bottom Sign Out, Theme Toggle & Admin Avatar */}
         <div className="flex flex-col items-center gap-3">
           <button
             type="button"
-            onClick={handleLock}
-            title="Lock CRM"
-            aria-label="Lock CRM"
+            onClick={handleSignOut}
+            title="Sign Out"
+            aria-label="Sign Out"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            <Lock className="h-4 w-4" />
+            <LogOut className="h-4 w-4" />
           </button>
 
           <button
@@ -454,12 +433,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
               <button
                 type="button"
-                onClick={handleLock}
-                title="Lock CRM"
-                aria-label="Lock CRM"
+                onClick={handleSignOut}
+                title="Sign Out"
+                aria-label="Sign Out"
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-surface-muted)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] lg:hidden"
               >
-                <Lock className="h-4 w-4" />
+                <LogOut className="h-4 w-4" />
               </button>
 
               <button
@@ -557,75 +536,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          {/* CRM Lock & PIN Settings */}
-          <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="text-xs font-semibold">CRM Lock PIN</h3>
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  Protect access with a 4-digit PIN
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleLock}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#141414] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90"
-              >
-                <Lock className="h-3 w-3" />
-                Lock Now
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleChangePin}
-              className="mt-3 flex flex-wrap items-center gap-2"
-            >
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                value={currentPinInput}
-                onChange={(e) => {
-                  setCurrentPinInput(
-                    e.target.value.replace(/\D/g, "").slice(0, 4)
-                  );
-                  setPinMessage(null);
-                }}
-                placeholder="Current PIN"
-                aria-label="Current 4-digit PIN"
-                className="w-28 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs outline-none focus:border-[#141414]"
-              />
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                value={newPinInput}
-                onChange={(e) => {
-                  setNewPinInput(e.target.value.replace(/\D/g, "").slice(0, 4));
-                  setPinMessage(null);
-                }}
-                placeholder="New 4-digit PIN"
-                aria-label="New 4-digit PIN"
-                className="w-32 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs outline-none focus:border-[#141414]"
-              />
-              <button
-                type="submit"
-                className="rounded-full bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold ring-1 ring-[var(--border-subtle)] hover:bg-[var(--bg-surface-hover)]"
-              >
-                Save PIN
-              </button>
-            </form>
-            {pinMessage && (
-              <p
-                className={`mt-2 text-[11px] font-medium ${
-                  pinMessage.type === "error"
-                    ? "text-rose-600"
-                    : "text-emerald-600"
-                }`}
-              >
-                {pinMessage.text}
+          {/* Signed-in Session & Sign Out */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-4">
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold">Signed In</h3>
+              <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                {session.user.email || currentUser.email}
               </p>
-            )}
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#141414] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
           </div>
         </div>
       </Modal>
