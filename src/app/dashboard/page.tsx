@@ -496,7 +496,7 @@ export default function DashboardPage() {
         <div className="flex flex-col items-center pt-2 text-center">
           <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-white p-2 ring-4 ring-white">
             <img
-              src="/logo.png"
+              src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/logo.png`}
               alt="Prime Dealz"
               className="h-full w-full object-contain"
             />

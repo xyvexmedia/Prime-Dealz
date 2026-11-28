@@ -418,7 +418,7 @@ export default function NotepadPage() {
           <div className="flex items-center justify-between border-b border-[#ebe3d9] pb-4">
             <div className="flex items-center gap-3">
               <img
-                src="/logo.png"
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/logo.png`}
                 alt="Prime Dealz"
                 className="h-11 w-11 object-contain"
               />

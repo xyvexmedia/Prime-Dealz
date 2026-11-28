@@ -209,7 +209,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-xs transition-transform hover:scale-105"
             >
               <img
-                src="/logo.png"
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/logo.png`}
                 alt="Prime Dealz Logo"
                 className="h-full w-full object-contain"
               />
@@ -304,7 +304,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-xs lg:hidden"
             >
               <img
-                src="/logo.png"
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/logo.png`}
                 alt="Prime Dealz"
                 className="h-full w-full object-contain"
               />
@@ -466,7 +466,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-4 rounded-2xl bg-[#f4eee7] p-4 text-[#141414]">
             <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-white p-1.5">
               <img
-                src="/logo.png"
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/logo.png`}
                 alt="Prime Dealz"
                 className="h-full w-full object-contain"
               />

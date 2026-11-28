@@ -76,7 +76,7 @@ export function CRMLock({ onUnlock }: CRMLockProps) {
         <div className="flex flex-col items-center text-center">
           <div className="relative mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f5efe9] p-2 shadow-xs">
             <img
-              src="/logo.png"
+              src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/logo.png`}
               alt="Prime Dealz"
               className="h-full w-full object-contain"
             />
