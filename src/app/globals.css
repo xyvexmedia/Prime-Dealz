@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Warm Cream in Light Mode | Full Pure Black + White Text in Dark Mode */
+  --bg-outer: light-dark(#fcfaf7, #000000);
+  --bg-app: light-dark(#fcfaf7, #000000);
+  --bg-rail: light-dark(#f5efe9, #050505);
+  --bg-surface: light-dark(#ffffff, #080808);
+  --bg-surface-muted: light-dark(#f5efe9, #111111);
+  --bg-surface-hover: light-dark(#ede5dc, #1a1a1a);
+  --border-subtle: light-dark(#ebe3d9, #242424);
+  --border-strong: light-dark(#d8cdc0, #383838);
+  --text-primary: light-dark(#141414, #ffffff);
+  --text-secondary: light-dark(#6b655e, #f1f5f9);
+  --text-muted: light-dark(#948d84, #e2e8f0);
+  --accent-primary: light-dark(#141414, #ffffff);
+  --accent-soft: light-dark(#f5efe9, #111111);
+}
+
+@theme inline {
+  --color-background: var(--bg-app);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-jakarta);
+  --font-mono: var(--font-mono);
+}
+
+body {
+  background-color: var(--bg-outer);
+  color: var(--text-primary);
+  font-family: var(--font-jakarta), "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.pastel-card {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pastel-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -8px rgba(20, 20, 20, 0.08);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Native <dialog> modal scroll containment (modern-web-guidance: dialog) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(20, 20, 20, 0.4);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive Data Table (modern-web-guidance: responsive-table) */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.crm-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.crm-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--bg-surface-muted);
+}
+
+@container (width < 680px) {
+  .crm-table-responsive,
+  .crm-table-responsive thead,
+  .crm-table-responsive tbody,
+  .crm-table-responsive tr,
+  .crm-table-responsive th,
+  .crm-table-responsive td {
+    display: block;
+  }
+
+  .crm-table-responsive thead {
+    display: none;
+  }
+
+  .crm-table-responsive tbody tr {
+    margin-block-end: 0.875rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 1.25rem;
+    background-color: var(--bg-surface);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .crm-table-responsive tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background-color: var(--bg-surface);
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    text-align: left;
+  }
+
+  .crm-table-responsive tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.45rem;
+    border-bottom: 1px dashed var(--border-subtle);
+    text-align: right;
+  }
+
+  .crm-table-responsive tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .crm-table-responsive tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    text-align: left;
+    flex-shrink: 0;
+  }
+}
+
+/* Post-interaction form validation (modern-web-guidance: validate-input-after-interaction) */
+.crm-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #ef4444;
+  background-color: light-dark(#fef2f2, rgba(239, 68, 68, 0.08));
+}
+
+.crm-input:is(:user-invalid, .user-invalid-fallback) + .field-error {
+  display: block;
+}
+
+.field-error {
+  display: none;
+  color: #ef4444;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Clean A4 Print / PDF Export Styles */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #141414 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+}
