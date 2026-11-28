@@ -29,6 +29,7 @@ import {
   getStoredPin,
   setStoredPin,
 } from "@/components/layout/CRMLock";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import type { KeralaDistrict, LeadQuality, PropertyStatus } from "@/types/crm";
 
 const NAV_ITEMS = [
@@ -56,6 +57,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [isLocked, setIsLocked] = useState(true);
   const [lockChecked, setLockChecked] = useState(false);
+  const [supabaseStatus, setSupabaseStatus] = useState<
+    "checking" | "connected" | "disconnected"
+  >("checking");
   const [currentPinInput, setCurrentPinInput] = useState("");
   const [newPinInput, setNewPinInput] = useState("");
   const [pinMessage, setPinMessage] = useState<{
@@ -72,6 +76,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       setIsLocked(true);
     }
     setLockChecked(true);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const checkSupabase = async () => {
+      if (!isSupabaseConfigured || !supabase) {
+        if (active) setSupabaseStatus("disconnected");
+        return;
+      }
+      try {
+        const { error } = await supabase
+          .from("properties")
+          .select("id", { count: "exact", head: true });
+        if (active) {
+          setSupabaseStatus(error ? "disconnected" : "connected");
+        }
+      } catch {
+        if (active) setSupabaseStatus("disconnected");
+      }
+    };
+    checkSupabase();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleUnlock = () => {
@@ -392,6 +420,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
               )}
 
+              <span
+                title={
+                  supabaseStatus === "connected"
+                    ? "Supabase database connected"
+                    : supabaseStatus === "checking"
+                      ? "Checking Supabase connection..."
+                      : "Supabase offline — using local storage"
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold ${
+                  supabaseStatus === "connected"
+                    ? "bg-[#bcebd7] text-[#103827]"
+                    : supabaseStatus === "checking"
+                      ? "bg-[var(--bg-surface-muted)] text-[var(--text-secondary)]"
+                      : "bg-[#f6c8cc] text-[#5c161d]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    supabaseStatus === "connected"
+                      ? "bg-emerald-600"
+                      : supabaseStatus === "checking"
+                        ? "bg-amber-500"
+                        : "bg-rose-600"
+                  }`}
+                />
+                {supabaseStatus === "connected"
+                  ? "Supabase Connected"
+                  : supabaseStatus === "checking"
+                    ? "Connecting..."
+                    : "Offline"}
+              </span>
+
               <button
                 type="button"
                 onClick={handleLock}
@@ -432,15 +492,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = pathname.startsWith(item.href);
-          if (!lockChecked) {
-    return <div className="min-h-screen bg-[var(--bg-app)]" />;
-  }
-
-  if (isLocked) {
-    return <CRMLock onUnlock={handleUnlock} />;
-  }
-
-  return (
+          return (
             <Link
               key={item.href}
               href={item.href}
