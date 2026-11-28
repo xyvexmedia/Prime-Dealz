@@ -34,6 +34,8 @@ jobs:
         env:
           GITHUB_PAGES: "true"
           NEXT_PUBLIC_BASE_PATH: "/Prime-Dealz"
+          NEXT_PUBLIC_SUPABASE_URL: "https://xfqpvtbtjggvambeyimx.supabase.co"
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_y4y0HmEdKkfv9_qbA9su5A_BNkBN6uT"
         run: npm run build
 
       - name: Upload artifact
