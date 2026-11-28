@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Building2,
   ClipboardList,
+  Download,
   FileText,
   Home,
   IndianRupee,
@@ -57,6 +58,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [supabaseStatus, setSupabaseStatus] = useState<
     "checking" | "connected" | "disconnected"
   >("checking");
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+  } | null>(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -110,6 +115,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register(`${basePath}/sw.js`)
+        .catch(() => undefined);
+    }
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+        }
+      );
+    };
+    const onAppInstalled = () => setInstallPrompt(null);
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const { outcome } = await installPrompt.userChoice;
+    if (outcome === "accepted") {
+      setInstallPrompt(null);
+    }
+  };
 
   const handleSignOut = async () => {
     setProfileOpen(false);
@@ -396,6 +437,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Clear
+                </button>
+              )}
+
+              {installPrompt && (
+                <button
+                  type="button"
+                  onClick={handleInstallApp}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#141414] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:opacity-90"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Install App
                 </button>
               )}
 
